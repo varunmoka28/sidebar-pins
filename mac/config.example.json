@@ -1,0 +1,5 @@
+{
+  "sshHost": "",
+  "remoteDir": "$HOME/.local/state/sidebar-pins",
+  "serverName": "Local"
+}

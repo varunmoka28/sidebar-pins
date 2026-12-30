@@ -1,0 +1,9 @@
+{
+  "openbot_dir": "~/.config/OpenBot",
+  "owner_member_id": "PUT-YOUR-OPENBOT-MEMBER-ID-HERE",
+  "server_name": "Local",
+  "mac_dir": "~/.local/state/sidebar-pins",
+  "run_as_user": "",
+  "never_unpin": [],
+  "pin_stuck": true
+}

@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" width="960" height="430" font-family="DejaVu Sans, system-ui, sans-serif" stroke-linejoin="round" role="img" aria-labelledby="title desc">
+<title id="title">Sidebar Pins in action</title><desc id="desc">Active and stuck chats rise to the pinned top of an OpenBot sidebar. A Close or Keep card asks before removing a quiet pin.</desc>
+<style>
+.lift { animation: lift 10s cubic-bezier(.4,0,.2,1) infinite; }
+.lift2 { animation: lift2 10s cubic-bezier(.4,0,.2,1) infinite; }
+.drop { animation: drop 10s cubic-bezier(.4,0,.2,1) infinite; }
+@keyframes lift { 0%,20% { transform: translateY(0); } 28%,86% { transform: translateY(-168px); } 95%,100% { transform: translateY(0); } }
+@keyframes lift2 { 0%,21% { transform: translateY(0); } 29%,86% { transform: translateY(-168px); } 95%,100% { transform: translateY(0); } }
+@keyframes drop { 0%,20% { transform: translateY(0); } 28%,86% { transform: translateY(112px); } 95%,100% { transform: translateY(0); } }
+.after-pin { opacity: 0; animation: pinin 10s ease infinite; }
+.before-badges { animation: badgeout 10s ease infinite; }
+@keyframes pinin { 0%,23% { opacity: 0; } 28%,87% { opacity: 1; } 93%,100% { opacity: 0; } }
+@keyframes badgeout { 0%,20% { opacity: 1; } 25%,90% { opacity: 0; } 97%,100% { opacity: 1; } }
+.pin-label { opacity: 0; animation: pinin 10s ease infinite; }
+.blink { animation: blink 1.2s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: .25; } }
+.cursor { animation: cursor 10s ease-in-out infinite; }
+@keyframes cursor {
+  0%,45% { transform: translate(0px, 0px); }
+  58%,64% { transform: translate(-78px, -20px) scale(.94); }
+  74%,100% { transform: translate(0px, 0px); }
+}
+.click-ring { opacity: 0; transform-box: fill-box; transform-origin: center; animation: ring 10s ease-out infinite; }
+@keyframes ring { 0%,59% { opacity: 0; transform: scale(.4); } 62% { opacity: .9; transform: scale(1); } 70%,100% { opacity: 0; transform: scale(1.5); } }
+.btn-close { animation: press 10s ease infinite; }
+@keyframes press { 0%,58%,66%,100% { fill: #ff624a; } 60%,64% { fill: #d94830; } }
+.done-note { opacity: 0; animation: note 10s ease infinite; }
+@keyframes note { 0%,63% { opacity: 0; transform: translateY(6px); } 68%,86% { opacity: 1; transform: translateY(0); } 93%,100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .lift { transform: translateY(-168px); animation: none; }
+  .lift2 { transform: translateY(-168px); animation: none; }
+  .drop { transform: translateY(112px); animation: none; }
+  .after-pin, .pin-label { opacity: 1; animation: none; }
+  .before-badges { opacity: 0; animation: none; }
+  .cursor { animation: none; transform: translate(-78px,-20px); }
+  .done-note { opacity: 1; animation: none; }
+  .blink, .click-ring, .btn-close { animation: none; }
+}
+</style>
+<rect width="960" height="430" rx="20" fill="#141416"/>
+
+<!-- Left: sidebar -->
+<text x="32" y="44" font-size="20" font-weight="700" fill="#fffaf0">OpenBot sidebar</text>
+<rect x="384" y="24" width="128" height="28" rx="14" fill="#26232d"/>
+<text x="448" y="43" font-size="12" font-weight="700" fill="#b9eef2" text-anchor="middle">every 3 min</text>
+
+<g class="pin-label">
+  <g transform="translate(42 78) rotate(-20) scale(0.26)" stroke="#28222b" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M-3 12 L-3 44" stroke-width="10.5" fill="none"/>
+  <path d="M-22 8 Q0 4 22 8 L26 20 Q0 24 -26 20 Z" fill="#ff624a" stroke-width="9"/>
+  <path d="M-15 -28 Q-15 -36 0 -36 Q15 -36 15 -28 L17 8 Q0 11 -17 8 Z" fill="#ff624a" stroke-width="9"/>
+  <path d="M-9 -25 L-10 -4" stroke="#fffaf0" stroke-width="3.5" fill="none"/>
+</g>
+  <text x="58" y="83" font-size="12" font-weight="800" letter-spacing="1.5" fill="#b9eef2">PINNED TO TOP</text>
+</g>
+<g class="drop">
+  <rect x="24" y="100" width="492" height="46" rx="12" fill="#1f1f24"/>
+  <text x="44" y="129" font-size="17" fill="#a9a3b2">💬</text>
+  <text x="76" y="129" font-size="18" font-weight="500" fill="#b9b3c2">General</text>
+</g><g class="drop">
+  <rect x="24" y="156" width="492" height="46" rx="12" fill="#1f1f24"/>
+  <text x="44" y="185" font-size="17" fill="#a9a3b2">🎨</text>
+  <text x="76" y="185" font-size="18" font-weight="500" fill="#b9b3c2">Design</text>
+</g><g class="drop">
+  <rect x="24" y="212" width="492" height="46" rx="12" fill="#1f1f24"/>
+  <text x="44" y="241" font-size="17" fill="#a9a3b2">☕</text>
+  <text x="76" y="241" font-size="18" font-weight="500" fill="#b9b3c2">Weekend</text>
+</g>
+
+<g class="lift">
+  <rect x="24" y="268" width="492" height="46" rx="12" fill="#24242b" stroke="#45d5ad" stroke-width="2" class="glow-a"/>
+  <circle cx="50" cy="291" r="11" fill="#ffc044" stroke="#28222b" stroke-width="2"/>
+  <text x="50" y="296" font-size="13" text-anchor="middle">🔧</text>
+  <text x="74" y="297" font-size="18" font-weight="700" fill="#fffaf0">Engine 2.0 build</text>
+  <g class="before-badges">
+    <rect x="370" y="278" width="132" height="26" rx="13" fill="#45d5ad"/>
+    <circle cx="388" cy="291" r="4.5" fill="#28222b" class="blink"/>
+    <text x="400" y="296" font-size="13" font-weight="700" fill="#28222b">Working 4m</text>
+  </g>
+  <g class="after-pin">
+    <g transform="translate(480 291) rotate(-18) scale(0.42)" stroke="#28222b" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M-3 12 L-3 44" stroke-width="9.5" fill="none"/>
+  <path d="M-22 8 Q0 4 22 8 L26 20 Q0 24 -26 20 Z" fill="#ff624a" stroke-width="8"/>
+  <path d="M-15 -28 Q-15 -36 0 -36 Q15 -36 15 -28 L17 8 Q0 11 -17 8 Z" fill="#ff624a" stroke-width="8"/>
+  <path d="M-9 -25 L-10 -4" stroke="#fffaf0" stroke-width="3.5" fill="none"/>
+</g>
+  </g>
+</g>
+<g class="lift2">
+  <rect x="24" y="324" width="492" height="46" rx="12" fill="#24242b" stroke="#ff624a" stroke-width="2" class="glow-b"/>
+  <circle cx="50" cy="347" r="11" fill="#ff755f" stroke="#28222b" stroke-width="2"/>
+  <text x="50" y="352" font-size="13" text-anchor="middle">!</text>
+  <text x="74" y="353" font-size="18" font-weight="700" fill="#fffaf0">Scope 3 audit</text>
+  <g class="before-badges">
+    <rect x="370" y="334" width="132" height="26" rx="13" fill="#ff624a"/>
+    <text x="436" y="352" font-size="13" font-weight="700" fill="#fffaf0" text-anchor="middle">Model limit</text>
+  </g>
+  <g class="after-pin">
+    <rect x="352" y="335" width="98" height="24" rx="12" fill="#4a2b2b"/>
+    <text x="401" y="352" font-size="12" font-weight="700" fill="#ffb4a6" text-anchor="middle">Model limit</text>
+    <g transform="translate(480 347) rotate(-18) scale(0.42)" stroke="#28222b" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M-3 12 L-3 44" stroke-width="9.5" fill="none"/>
+  <path d="M-22 8 Q0 4 22 8 L26 20 Q0 24 -26 20 Z" fill="#ff624a" stroke-width="8"/>
+  <path d="M-15 -28 Q-15 -36 0 -36 Q15 -36 15 -28 L17 8 Q0 11 -17 8 Z" fill="#ff624a" stroke-width="8"/>
+  <path d="M-9 -25 L-10 -4" stroke="#fffaf0" stroke-width="3.5" fill="none"/>
+</g>
+  </g>
+</g>
+
+<text x="32" y="398" font-size="14" fill="#9c95a8">Quiet channels slide down — nothing you pinned by hand is touched.</text>
+
+<!-- Right: Close / Keep card -->
+<rect x="552" y="0" width="408" height="430" rx="20" fill="#d2c4fa"/>
+<path d="M552 215 h408 v215 h-408 z" fill="#b9eef2"/>
+<text x="586" y="52" font-size="20" font-weight="800" fill="#28222b">When a pinned chat goes quiet…</text>
+
+<!-- shadow + card -->
+<rect x="594" y="96" width="324" height="180" rx="20" fill="#28222b"/>
+<rect x="586" y="88" width="324" height="180" rx="20" fill="#28222b" stroke="#28222b" stroke-width="3"/>
+<text x="614" y="132" font-size="23" font-weight="800" fill="#f4f0e8">Research notes</text>
+<text x="614" y="160" font-size="16" font-style="italic" fill="#cfc8d6">Quiet for 1 hour</text>
+<text x="614" y="190" font-size="14" fill="#e6e0ec">Close it? Only leaves the top of</text>
+<text x="614" y="209" font-size="14" fill="#e6e0ec">your sidebar.</text>
+
+<!-- Close button (pointer clicks here) -->
+<rect x="738" y="222" width="78" height="32" rx="10" fill="#28222b"/>
+<rect x="734" y="218" width="78" height="32" rx="10" fill="#ff624a" class="btn-close"/>
+<text x="773" y="239" font-size="14" font-weight="700" fill="#fffaf0" text-anchor="middle">Close</text>
+<!-- Keep button -->
+<rect x="822" y="222" width="74" height="32" rx="10" fill="#28222b"/>
+<rect x="818" y="218" width="74" height="32" rx="10" fill="#fffaf0" stroke="#28222b" stroke-width="2.5"/>
+<text x="855" y="239" font-size="14" font-weight="700" fill="#28222b" text-anchor="middle">Keep</text>
+
+<circle cx="755" cy="232" r="20" fill="none" stroke="#fffaf0" stroke-width="3" class="click-ring"/>
+
+<!-- Pointer -->
+<g transform="translate(838 254)">
+  <g class="cursor">
+    <path d="m0 0 6 42 10-13 12 16 8-6-12-16 14-3z" fill="#ff755f" stroke="#28222b" stroke-width="3" stroke-linejoin="round"/>
+  </g>
+</g>
+
+<g class="done-note">
+  <rect x="586" y="294" width="324" height="44" rx="12" fill="#a5dac7" stroke="#28222b" stroke-width="2.5"/>
+  <text x="748" y="321" font-size="14" font-weight="800" fill="#28222b" text-anchor="middle">✓ Unpinned — only because you clicked</text>
+</g>
+<text x="586" y="374" font-size="15" font-weight="700" fill="#28222b">Never unpinned behind your back.</text>
+<text x="586" y="398" font-size="13.5" fill="#3f374d">Click Keep and it stays pinned.</text>
+</svg>

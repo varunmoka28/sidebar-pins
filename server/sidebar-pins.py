@@ -8,6 +8,9 @@ other way to pin chats. Set options in config.json beside this file (see config.
 pin    Work: you wrote there in the last 24 hours and an agent works there for a minute or more. Or a direct conversation:
        you wrote there twice within 30 minutes. A thread of a channel pins its channel, a thread of an agent pins that agent.
        Scheduled runs, letters between agents and one quick question with its answer do not count.
+handed With handing_agent_id set: a job that this agent posts in a channel, in a turn that your own message started (its main
+       chat or a side thread), counts there like a message from you, except that it never makes a talk. A note, and a job from
+       a routine, a letter or a result, does not count.
 close  A chat that is at the top for 60 minutes or more, and for 60 minutes nothing ran there and you wrote nothing. The Mac asks
        with Close and Keep. Only Close unpins. Entries in never_unpin are never asked about.
 A chat that was closed, on the card or by hand, comes back when new work or talk starts after 60 minutes of quiet.
@@ -61,6 +64,7 @@ FOLDER = os.path.expanduser(_cfg.get("mac_dir", "~/.local/state/sidebar-pins"))
 RUN_AS_USER = _cfg.get("run_as_user", "")
 SERVER_NAME = _cfg.get("server_name", "Local")
 PIN_STUCK = _cfg.get("pin_stuck", True)
+HANDING = _cfg.get("handing_agent_id", "")      # the agent that passes your jobs on to channels; empty: off
 STAYS = {tuple(k.split(":", 1)) for k in _cfg.get("never_unpin", []) if ":" in k}
 DAY = 86400
 WINDOW, LONG_RUN, FRESH, QUIET = DAY + 7200, 60, 1800, 3600      # FRESH: work that ended, or a talk, this long ago still counts
@@ -136,6 +140,18 @@ def asked_by_name(text, agents):
     return set() if None in found else found
 
 
+def by_owner(thread, message, source, item, member, text, own_start, opening):
+    """Is this message of an agent's main chat or side thread one that the owner wrote?"""
+    if source != "user" or item not in (None, "channel_resume"):
+        return False
+    # In an agent's main chat OpenBot names the sender. In a side thread it often does not: then it is the owner,
+    # except the brief that opens a thread an agent started, and requests that OpenBot passes on.
+    main = thread.startswith("openbot-thread-agent-")
+    by_hand = not main and not member and not (text or "").startswith("Request from OpenBot teammate") \
+        and (thread in own_start or not opening or message != opening[0])
+    return member == OWNER_ID or bool(by_hand)
+
+
 class Records:
     """What ran where, and when the owner wrote there. A place is ("channel", id) or ("agent", id)."""
 
@@ -153,6 +169,20 @@ class Records:
         self.wrote = collections.defaultdict(list)       # place -> the times the owner wrote there
         self.runs = collections.defaultdict(list)        # place -> [(start, end or None while it runs)]
         self.asked = {}      # ("agent", id) -> when the owner last asked to pin it
+        self.handed = collections.defaultdict(list)      # channel -> the times the handing agent posted a job of the owner's there
+        jobs = {}      # turn of the handing agent's -> did the owner's own message start it
+        first = "select message_id from projection_thread_messages where thread_id = ? order by created_at, ordinal limit 1"
+
+        def owner_started(turn):
+            found = db.execute("select thread_id from projection_turns where turn_id = ?", (turn,)).fetchone()
+            thread = found and found[0]
+            if owner.get(thread) != HANDING or thread in in_channel or thread in messaging:
+                return False
+            start = db.execute("select message_id, json_extract(message_json, '$.source'), item_type, json_extract(message_json, '$.senderMember.id'),"
+                               " json_extract(message_json, '$.text') from projection_thread_messages"
+                               " where thread_id = ? and turn_id = ? and author in ('user', 'agent') order by created_at, ordinal limit 1", (thread, turn)).fetchone()
+            return bool(start) and by_owner(thread, *start, own_start, db.execute(first, (thread,)).fetchone())
+
         by_thread = collections.defaultdict(list)
         for turn, thread, status, start, end in db.execute(
                 "select turn_id, thread_id, status, started_at, completed_at from projection_turns where started_at > ? or status = 'running'", (since,)):
@@ -163,9 +193,8 @@ class Records:
             channel = in_channel.get(thread)
             place = ("channel", self.top(channel)) if channel else ("agent", owner.get(thread))
             scheduled, first_of_turn, mine = set(), set(), []
-            main = thread.startswith("openbot-thread-agent-")
             asked = min([now] + [a for _, a, b in turns if b is None]) - WINDOW      # long work that the owner asked for counts until it ends
-            opening = db.execute("select message_id from projection_thread_messages where thread_id = ? order by created_at, ordinal limit 1", (thread,)).fetchone()
+            opening = db.execute(first, (thread,)).fetchone()
             for message, turn, item, at, source, member, text in db.execute(
                     "select message_id, turn_id, item_type, created_at, json_extract(message_json, '$.source'), json_extract(message_json, '$.senderMember.id'),"
                     " json_extract(message_json, '$.text') from projection_thread_messages"
@@ -174,13 +203,7 @@ class Records:
                     first_of_turn.add(turn)
                     if source == "routine" or item == "routine":
                         scheduled.add(turn)
-                if channel or source != "user" or item not in (None, "channel_resume"):
-                    continue
-                # In an agent's main chat OpenBot names the sender. In a side thread it often does not: then it is the owner,
-                # except the brief that opens a thread an agent started, and requests that OpenBot passes on.
-                by_hand = not main and not member and not (text or "").startswith("Request from OpenBot teammate") \
-                    and (thread in own_start or not opening or message != opening[0])
-                if member == OWNER_ID or by_hand:
+                if not channel and by_owner(thread, message, source, item, member, text, own_start, opening):
                     if not self.ask(text, stamp(at), now):
                         mine.append(stamp(at))
             if not channel and not mine:
@@ -188,13 +211,20 @@ class Records:
             self.wrote[place] += mine
             self.runs[place] += [(a, b) for turn, a, b in turns if turn not in scheduled]
         for channel in self.channels:
-            for author, at, text in db.execute("select json_extract(message_json, '$.author.id'), json_extract(message_json, '$.message.createdAt'),"
-                                         " json_extract(message_json, '$.message.text') from projection_channel_messages where channel_id = ? order by sequence desc", (channel,)):
+            for author, at, text, kind, job, turn in db.execute("select json_extract(message_json, '$.author.id'), json_extract(message_json, '$.message.createdAt'),"
+                                         " json_extract(message_json, '$.message.text'), json_extract(message_json, '$.author.kind'),"
+                                         " json_extract(message_json, '$.taskId'), json_extract(message_json, '$.senderTurnId') from projection_channel_messages where channel_id = ? order by sequence desc", (channel,)):
                 if at and at < since:
                     break
                 if at and author == OWNER_ID:
                     if not self.ask(text, stamp(at), now):
                         self.wrote["channel", self.top(channel)].append(stamp(at))
+                # A note has no task and another kind of author: only a request for work counts.
+                elif at and author == "agent:" + HANDING and kind == "member" and job and turn:
+                    if turn not in jobs:
+                        jobs[turn] = owner_started(turn)
+                    if jobs[turn]:
+                        self.handed["channel", self.top(channel)].append(stamp(at))
         self.stuck = self.stuck_bots(db, now, since)
         db.close()
 
@@ -363,17 +393,18 @@ def plan(now, state, mac):
     for place in set(records.runs) | set(records.wrote):
         key, wrote = ":".join(place), sorted(records.wrote.get(place, []))
         runs = [(a, b or now) for a, b in records.runs.get(place, [])]
-        if key in keys or key in back or key in in_folder or key in wanted or began(runs, wrote) <= closed.get(key, 0):
+        said = sorted(wrote + records.handed.get(place, []))      # a handed job counts as the owner's word, but never makes a talk
+        if key in keys or key in back or key in in_folder or key in wanted or began(runs, said) <= closed.get(key, 0):
             continue
         fresh = [(a, b) for a, b in runs if b > now - FRESH]
-        works = any(b - a >= LONG_RUN for a, b in fresh) and wrote and wrote[-1] > now - DAY
+        works = any(b - a >= LONG_RUN for a, b in fresh) and said and said[-1] > now - DAY
         talk = [b for a, b in zip(wrote, wrote[1:]) if b - a <= FRESH and b > now - FRESH]
         if works or talk:
             to_pin.append((min([a for a, b in fresh] + talk), item(place)))
     since = {k: state.get("since", {}).get(k, 0 if k in state.get("pins", []) else now) for k in keys}      # when it came to the top
     for place in pinned:
         key, runs = ":".join(place), records.runs.get(place, [])
-        last[key] = max([b or now for a, b in runs] + records.wrote.get(place, []) + [last.get(key, 0), stuck.get(key, 0)])
+        last[key] = max([b or now for a, b in runs] + records.wrote.get(place, []) + records.handed.get(place, []) + [last.get(key, 0), stuck.get(key, 0)])
         if not last[key] and key in asked:
             last[key] = since[key] or now      # it got better before this look and the owner never wrote there: count from the pin
         if last[key] and key not in stuck and place not in STAYS and now - max(last[key], since[key]) >= QUIET:

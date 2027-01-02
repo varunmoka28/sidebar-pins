@@ -63,6 +63,7 @@ You need Python 3 on the machine that runs the OpenBot server (your Mac for a lo
    | `mac_dir` | Shared folder for `plan.json` and `mac.json`. Default `~/.local/state/sidebar-pins`. |
    | `run_as_user` | Optional. Unix user to write `mac_dir` files as via `sudo -n -u` when the script runs as another user (for example root). |
    | `never_unpin` | `"agent:<id>"` or `"channel:<id>"` entries never asked about for unpinning. |
+   | `handing_agent_id` | Optional. Id of the agent that passes your jobs on to channels. A job it posts there, in a turn your own message started, counts like your message (never as a talk). Empty: off. |
    | `pin_stuck` | `true` by default; `false` disables pinning stuck agents. |
 
 3. Run a read-only preview (`show` prints the plan without writing anything), then a real run:
